@@ -1,0 +1,54 @@
+body {
+  background-color: #f4f6f9;
+}
+.sidebar {
+  width: 250px;
+  min-height: 100vh;
+  flex-shrink: 0;
+}
+.sidebar .nav-link {
+  color: #cbd5e1;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+.sidebar .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.sidebar .nav-link.active {
+  background-color: #0d6efd;
+  color: #fff;
+  font-weight: 600;
+}
+.product-tile {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.product-tile:hover:not(:disabled) {
+  border-color: #0d6efd !important;
+  box-shadow: 0 0.25rem 0.5rem rgba(13, 110, 253, 0.12);
+}
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background-color: rgba(15, 23, 42, 0.92);
+  overflow-y: auto;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #invoice-print-area,
+  #invoice-print-area * {
+    visibility: visible;
+  }
+  #invoice-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 20px;
+  }
+}

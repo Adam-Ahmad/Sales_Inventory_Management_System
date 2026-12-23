@@ -1,34 +1,85 @@
-const path = require("path");
-const express = require("express");
-const cors = require("cors");
-require("dotenv").config();
+const http = require("http");
+const config = require("./config/env");
+const db = require("./config/db");
+const createApp = require("./app");
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+const app = createApp();
+const server = http.createServer(app);
 
-// 1. Mount REST API Routes
-app.use("/api/auth", require("./routes/auth"));
-app.use("/api/inventory", require("./routes/inventory"));
-app.use("/api/sales", require("./routes/sales"));
-app.use("/api/records", require("./routes/records"));
-app.use("/api/reports", require("./routes/reports"));
+let shuttingDown = false;
 
-// 2. Serve Frontend Static Assets from /public
-app.use(express.static(path.join(__dirname, "../public")));
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
 
-// Fallback to index.html for browser refreshes
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "../public/index.html"));
+  console.log(
+    JSON.stringify({
+      level: "info",
+      event: "shutdown_initiated",
+      signal,
+      timestamp: new Date().toISOString(),
+    }),
+  );
+
+  const forceExit = setTimeout(() => {
+    console.error("Forced exit after shutdown timeout");
+    process.exit(1);
+  }, 10_000);
+  forceExit.unref();
+
+  server.close(async () => {
+    try {
+      await db.close();
+      console.log(
+        JSON.stringify({
+          level: "info",
+          event: "shutdown_complete",
+          timestamp: new Date().toISOString(),
+        }),
+      );
+      process.exit(0);
+    } catch (err) {
+      console.error("Error closing DB pool:", err.message);
+      process.exit(1);
+    }
+  });
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+process.on("unhandledRejection", (reason) => {
+  console.error(
+    JSON.stringify({
+      level: "error",
+      event: "unhandled_rejection",
+      reason: reason instanceof Error ? reason.message : String(reason),
+      timestamp: new Date().toISOString(),
+    }),
+  );
 });
 
-// Global error handler
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: "Internal server error" });
+process.on("uncaughtException", (err) => {
+  console.error(
+    JSON.stringify({
+      level: "fatal",
+      event: "uncaught_exception",
+      message: err.message,
+      stack: err.stack,
+      timestamp: new Date().toISOString(),
+    }),
+  );
+  shutdown("uncaughtException");
 });
 
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+server.listen(config.port, () => {
+  console.log(
+    JSON.stringify({
+      level: "info",
+      event: "server_started",
+      url: `http://localhost:${config.port}`,
+      environment: config.nodeEnv,
+      timestamp: new Date().toISOString(),
+    }),
+  );
 });

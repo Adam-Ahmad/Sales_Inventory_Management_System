@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sales & Inventory Management System</title>
-    <!-- Bootstrap 5.3 CSS & Icons -->
+    <title>ShopOS — Sales & Inventory Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
       rel="stylesheet"
@@ -13,224 +18,337 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
       rel="stylesheet"
     />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/css/style.css" />
   </head>
   <body>
-    <!-- Toast Notification -->
-    <div
-      id="toast"
-      class="d-none position-fixed bottom-0 end-0 m-4 px-4 py-3 rounded-3 shadow text-white fw-medium"
-      style="z-index: 1100"
-    ></div>
+    <!-- Toast Stack -->
+    <div id="toast-container" class="toast-container-custom" aria-live="polite"></div>
 
-    <!-- 1. LOGIN OVERLAY -->
-    <div id="login-overlay" class="overlay-backdrop">
-      <div
-        class="d-flex align-items-center justify-content-center min-vh-100 p-3"
-      >
-        <div
-          class="card shadow-lg border-0 rounded-4"
-          style="max-width: 420px; width: 100%"
-        >
-          <div class="card-body p-4 p-md-5">
-            <div class="mb-4">
-              <h1 class="h4 fw-bold mb-1">Sales & Inventory System</h1>
-              <p class="text-muted small mb-0">
-                Sign in with your staff account
-              </p>
+    <!-- 1. MODERN SPLIT-SCREEN LOGIN -->
+    <div id="login-overlay" class="login-shell">
+      <div class="login-brand-panel">
+        <div class="d-flex align-items-center gap-3 position-relative" style="z-index: 1">
+          <div class="brand-mark"><i class="bi bi-shop"></i></div>
+          <div>
+            <div class="fw-bold fs-5 lh-1">ShopOS</div>
+            <div class="small" style="color: rgba(203, 213, 225, 0.8)">
+              Commerce & Inventory Suite
             </div>
-            <div
-              id="login-error"
-              class="alert alert-danger py-2 small d-none"
-            ></div>
-            <form id="login-form">
-              <div class="mb-3">
-                <label for="login-email" class="form-label small fw-semibold"
-                  >Email</label
-                >
-                <input
-                  type="email"
-                  id="login-email"
-                  class="form-control"
-                  required
-                  value="admin@shop.com"
-                />
+          </div>
+        </div>
+
+        <div class="position-relative" style="z-index: 1; max-width: 440px">
+          <h1 class="display-6 fw-bold mb-3">
+            Run sales, stock, and insights from one calm workspace.
+          </h1>
+          <p class="mb-4" style="color: rgba(226, 232, 240, 0.82)">
+            Real-time POS checkout with atomic inventory protection, automated
+            profit & loss analytics, and complete audit traceability.
+          </p>
+          <div class="login-feature-list">
+            <div class="login-feature">
+              <i class="bi bi-shield-check"></i>
+              <div>
+                <div class="fw-semibold">ACID Transaction Integrity</div>
+                <div class="small opacity-75">Row-locked stock deductions prevent overselling.</div>
               </div>
-              <div class="mb-4">
-                <label for="login-password" class="form-label small fw-semibold"
-                  >Password</label
-                >
+            </div>
+            <div class="login-feature">
+              <i class="bi bi-graph-up-arrow"></i>
+              <div>
+                <div class="fw-semibold">Live Margin & P&L Intelligence</div>
+                <div class="small opacity-75">Revenue, COGS, expenses, and stock valuation in real time.</div>
+              </div>
+            </div>
+            <div class="login-feature">
+              <i class="bi bi-journal-text"></i>
+              <div>
+                <div class="fw-semibold">Immutable Audit Trail</div>
+                <div class="small opacity-75">Track every sale, restock, void, and adjustment by user.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="small position-relative" style="z-index: 1; color: rgba(148, 163, 184, 0.8)">
+          Powered by Node.js, Express & PostgreSQL
+        </div>
+      </div>
+
+      <div class="login-form-panel">
+        <div class="login-card">
+          <div class="d-flex align-items-center justify-content-between mb-4">
+            <div class="d-flex align-items-center gap-2 d-lg-none">
+              <div class="brand-mark" style="width: 34px; height: 34px; font-size: 1rem">
+                <i class="bi bi-shop"></i>
+              </div>
+              <span class="fw-bold fs-5">ShopOS</span>
+            </div>
+            <span class="badge rounded-pill text-bg-light border small text-muted ms-auto">
+              Staff Portal
+            </span>
+          </div>
+
+          <h2 class="h4 fw-bold mb-1">Welcome back</h2>
+          <p class="text-muted-token small mb-4">
+            Sign in with your assigned staff account to continue.
+          </p>
+
+          <div
+            id="login-error"
+            class="alert alert-danger py-2 px-3 small d-none d-flex align-items-center gap-2"
+            role="alert"
+          >
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span id="login-error-text"></span>
+          </div>
+
+          <form id="login-form" novalidate>
+            <div class="mb-3">
+              <label for="login-email" class="form-label small fw-semibold">Work Email</label>
+              <input
+                type="email"
+                id="login-email"
+                class="form-control"
+                placeholder="name@shop.com"
+                autocomplete="username"
+                required
+                value="admin@shop.com"
+              />
+            </div>
+
+            <div class="mb-4">
+              <label for="login-password" class="form-label small fw-semibold">Password</label>
+              <div class="input-group">
                 <input
                   type="password"
                   id="login-password"
                   class="form-control"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
                   required
                   value="Admin123!"
                 />
+                <button
+                  type="button"
+                  id="toggle-password-btn"
+                  class="btn btn-soft"
+                  aria-label="Toggle password visibility"
+                >
+                  <i class="bi bi-eye"></i>
+                </button>
               </div>
-              <button
-                type="submit"
-                id="login-btn"
-                class="btn btn-primary w-100 fw-semibold py-2"
-              >
-                Sign In
-              </button>
-            </form>
-          </div>
+            </div>
+
+            <button type="submit" id="login-btn" class="btn btn-brand w-100 py-2">
+              <span class="btn-label">Sign In to Workspace</span>
+              <span class="spinner-border spinner-border-sm ms-2 d-none" aria-hidden="true"></span>
+            </button>
+          </form>
         </div>
       </div>
     </div>
 
     <!-- 2. MAIN APPLICATION SHELL -->
     <div id="app-shell" class="d-none">
-      <div class="d-flex min-vh-100">
+      <div id="sidebar-backdrop" class="sidebar-backdrop d-none"></div>
+
+      <div class="app-layout">
         <!-- Sidebar -->
-        <aside class="sidebar bg-dark text-white d-flex flex-column">
-          <div class="p-4 border-bottom border-secondary">
-            <h2 class="h5 fw-bold mb-0">
-              <i class="bi bi-shop me-2 text-primary"></i>ShopOS POS
-            </h2>
-            <small class="text-secondary">PostgreSQL Live</small>
+        <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+          <div class="sidebar-header">
+            <div class="d-flex align-items-center gap-2">
+              <div class="brand-mark" style="width: 34px; height: 34px; font-size: 1rem">
+                <i class="bi bi-shop"></i>
+              </div>
+              <div>
+                <div class="fw-bold text-white lh-1">ShopOS</div>
+                <div style="font-size: 0.7rem; color: #94a3b8">Inventory & POS</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="sidebar-close-btn"
+              class="btn btn-sm text-secondary d-lg-none p-1"
+              aria-label="Close navigation"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
           </div>
 
-          <nav
-            id="sidebar-nav"
-            class="nav flex-column p-3 gap-1 flex-grow-1 small"
-          >
-            <button
-              data-view="dashboard"
-              data-roles="admin,manager"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-speedometer2 me-2"></i>Dashboard & Reports
+          <nav id="sidebar-nav" class="flex-grow-1 px-2 py-2 overflow-y-auto">
+            <div class="sidebar-section-label">Operations</div>
+            <button type="button" data-view="dashboard" data-roles="admin,manager" class="nav-btn">
+              <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
             </button>
-            <button
-              data-view="pos"
-              data-roles="admin,manager,cashier"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-cart3 me-2"></i>POS Terminal
+            <button type="button" data-view="pos" data-roles="admin,manager,cashier" class="nav-btn">
+              <i class="bi bi-cart3"></i><span>POS Terminal</span>
             </button>
-            <button
-              data-view="invoices"
-              data-roles="admin,manager,cashier"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-receipt me-2"></i>Sales & Invoices
+            <button type="button" data-view="invoices" data-roles="admin,manager,cashier" class="nav-btn">
+              <i class="bi bi-receipt-cutoff"></i><span>Sales & Invoices</span>
             </button>
-            <button
-              data-view="inventory"
-              data-roles="admin,manager"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-box-seam me-2"></i>Inventory
+
+            <div class="sidebar-section-label" data-roles="admin,manager">Stock & Supply</div>
+            <button type="button" data-view="inventory" data-roles="admin,manager" class="nav-btn">
+              <i class="bi bi-box-seam"></i><span>Inventory</span>
             </button>
-            <button
-              data-view="purchases"
-              data-roles="admin,manager"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-truck me-2"></i>Purchases (Restock)
+            <button type="button" data-view="purchases" data-roles="admin,manager" class="nav-btn">
+              <i class="bi bi-truck"></i><span>Purchases</span>
             </button>
-            <button
-              data-view="records"
-              data-roles="admin,manager,cashier"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-people me-2"></i>Customers & Suppliers
+
+            <div class="sidebar-section-label">Directory & Finance</div>
+            <button type="button" data-view="records" data-roles="admin,manager,cashier" class="nav-btn">
+              <i class="bi bi-people"></i><span>Customers & Suppliers</span>
             </button>
-            <button
-              data-view="expenses"
-              data-roles="admin,manager"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-wallet2 me-2"></i>Expenses
+            <button type="button" data-view="expenses" data-roles="admin,manager" class="nav-btn">
+              <i class="bi bi-wallet2"></i><span>Expenses</span>
             </button>
-            <button
-              data-view="users"
-              data-roles="admin"
-              class="nav-btn nav-link"
-            >
-              <i class="bi bi-shield-lock me-2"></i>Staff & Users
+            <button type="button" data-view="users" data-roles="admin" class="nav-btn">
+              <i class="bi bi-shield-lock"></i><span>Staff & Access</span>
             </button>
           </nav>
 
-          <div class="p-3 border-top border-secondary">
-            <div id="user-name" class="fw-semibold small text-white"></div>
-            <div
-              id="user-role"
-              class="text-uppercase text-info fw-semibold mb-3"
-              style="font-size: 0.72rem"
-            ></div>
-            <button id="logout-btn" class="btn btn-outline-danger btn-sm w-100">
+          <div class="sidebar-footer">
+            <div class="user-card">
+              <div id="user-avatar" class="user-avatar">AD</div>
+              <div class="min-w-0 flex-grow-1">
+                <div id="user-name" class="fw-semibold small text-white text-truncate"></div>
+                <div
+                  id="user-role"
+                  class="text-uppercase fw-semibold"
+                  style="font-size: 0.66rem; color: #818cf8; letter-spacing: 0.06em"
+                ></div>
+              </div>
+            </div>
+            <button type="button" id="logout-btn" class="btn btn-outline-danger btn-sm w-100">
               <i class="bi bi-box-arrow-right me-1"></i>Sign Out
             </button>
           </div>
         </aside>
 
-        <!-- Main Content -->
-        <main class="flex-grow-1 p-4 overflow-auto">
-          <h1 id="page-title" class="h4 fw-bold text-dark mb-4">Dashboard</h1>
-
-          <!-- VIEW: DASHBOARD -->
-          <section id="view-dashboard" class="view-section d-none">
-            <div class="card border-0 shadow-sm mb-4">
-              <div class="card-body d-flex flex-wrap align-items-center gap-3">
-                <label class="small fw-semibold mb-0">From:</label>
-                <input
-                  type="date"
-                  id="dash-start"
-                  class="form-control form-control-sm"
-                  style="width: auto"
-                />
-                <label class="small fw-semibold mb-0">To:</label>
-                <input
-                  type="date"
-                  id="dash-end"
-                  class="form-control form-control-sm"
-                  style="width: auto"
-                />
-                <button id="dash-refresh" class="btn btn-primary btn-sm px-3">
-                  Apply
-                </button>
-              </div>
-            </div>
-
-            <div id="kpi-grid" class="row g-3 mb-4"></div>
-
-            <div class="row g-4 mb-4">
-              <div class="col-lg-6">
-                <div class="card border-0 shadow-sm h-100">
-                  <div class="card-body">
-                    <h6 class="fw-bold mb-3">Daily Revenue vs COGS</h6>
-                    <canvas id="chart-trend" height="160"></canvas>
-                  </div>
-                </div>
-              </div>
-              <div class="col-lg-6">
-                <div class="card border-0 shadow-sm h-100">
-                  <div class="card-body">
-                    <h6 class="fw-bold mb-3">Expense Breakdown</h6>
-                    <canvas id="chart-expenses" height="160"></canvas>
-                  </div>
+        <!-- Main Column -->
+        <div class="app-main">
+          <!-- Top Bar -->
+          <header class="topbar">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+              <button
+                type="button"
+                id="sidebar-open-btn"
+                class="btn btn-soft btn-icon d-lg-none"
+                aria-label="Open navigation"
+              >
+                <i class="bi bi-list fs-5"></i>
+              </button>
+              <div class="min-w-0">
+                <h1 id="page-title" class="h5 fw-bold mb-0 text-truncate">Dashboard</h1>
+                <div id="page-subtitle" class="small text-muted-token d-none d-sm-block text-truncate">
+                  Real-time sales, profit, and inventory overview
                 </div>
               </div>
             </div>
 
-            <div class="row g-4">
-              <div class="col-lg-6">
-                <div class="card border-0 shadow-sm">
-                  <div class="card-body">
-                    <h6 class="fw-bold text-danger mb-3">
-                      <i class="bi bi-exclamation-triangle me-1"></i>Low Stock
-                      Alerts
-                    </h6>
+            <div class="d-flex align-items-center gap-2">
+              <button
+                type="button"
+                id="topbar-lowstock-btn"
+                class="btn btn-soft btn-sm d-none align-items-center gap-2"
+                title="View low stock items"
+              >
+                <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                <span id="topbar-lowstock-count" class="tabular-nums fw-semibold">0</span>
+                <span class="d-none d-md-inline">Low Stock</span>
+              </button>
+
+              <div
+                id="health-badge"
+                class="d-none d-md-inline-flex align-items-center gap-2 px-2 py-1 rounded-pill border border-token small text-muted-token"
+                title="API & Database connectivity"
+              >
+                <span id="health-dot" class="health-dot"></span>
+                <span id="health-label">Checking...</span>
+              </div>
+
+              <button
+                type="button"
+                id="theme-toggle-btn"
+                class="btn btn-soft btn-icon"
+                aria-label="Toggle color theme"
+                title="Switch light / dark theme"
+              >
+                <i id="theme-icon" class="bi bi-moon-stars"></i>
+              </button>
+            </div>
+          </header>
+
+          <!-- Main Content -->
+          <main class="content-area">
+            <!-- VIEW: DASHBOARD -->
+            <section id="view-dashboard" class="view-section d-none">
+              <div class="surface-card mb-4">
+                <div class="surface-card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                  <div class="pill-group" id="dash-presets">
+                    <button type="button" class="pill-btn" data-preset="today">Today</button>
+                    <button type="button" class="pill-btn" data-preset="7d">7D</button>
+                    <button type="button" class="pill-btn" data-preset="30d">30D</button>
+                    <button type="button" class="pill-btn active" data-preset="ytd">YTD</button>
+                  </div>
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="date" id="dash-start" class="form-control form-control-sm" style="width: auto" aria-label="Start date" />
+                    <span class="text-muted-token small">to</span>
+                    <input type="date" id="dash-end" class="form-control form-control-sm" style="width: auto" aria-label="End date" />
+                    <button type="button" id="dash-refresh" class="btn btn-brand btn-sm px-3">
+                      <i class="bi bi-arrow-clockwise me-1"></i>Apply
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="kpi-grid" class="row g-3 mb-4"></div>
+
+              <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                  <div class="surface-card h-100">
+                    <div class="surface-card-header">
+                      <div>
+                        <h6 class="fw-bold mb-0">Revenue vs. Cost of Goods</h6>
+                        <div class="small text-muted-token">Daily performance trend across selected period</div>
+                      </div>
+                    </div>
+                    <div class="surface-card-body">
+                      <canvas id="chart-trend" height="115"></canvas>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-lg-4">
+                  <div class="surface-card h-100">
+                    <div class="surface-card-header">
+                      <div>
+                        <h6 class="fw-bold mb-0">Expense Breakdown</h6>
+                        <div class="small text-muted-token">Spending distribution by category</div>
+                      </div>
+                    </div>
+                    <div class="surface-card-body d-flex align-items-center justify-content-center">
+                      <canvas id="chart-expenses" height="220"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-4">
+                <div class="col-lg-6">
+                  <div class="surface-card h-100">
+                    <div class="surface-card-header">
+                      <h6 class="fw-bold mb-0">
+                        <i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Alerts
+                      </h6>
+                      <button type="button" id="dash-goto-restock" class="btn btn-soft btn-sm">
+                        Restock Queue <i class="bi bi-arrow-right ms-1"></i>
+                      </button>
+                    </div>
                     <div class="table-responsive">
-                      <table
-                        class="table table-sm table-hover align-middle mb-0 small"
-                      >
-                        <thead class="table-light">
+                      <table class="table table-hover">
+                        <thead>
                           <tr>
                             <th>Product</th>
                             <th>Stock</th>
@@ -243,20 +361,21 @@
                     </div>
                   </div>
                 </div>
-              </div>
-              <div class="col-lg-6">
-                <div class="card border-0 shadow-sm">
-                  <div class="card-body">
-                    <h6 class="fw-bold mb-3">Top Selling Products</h6>
+
+                <div class="col-lg-6">
+                  <div class="surface-card h-100">
+                    <div class="surface-card-header">
+                      <h6 class="fw-bold mb-0">
+                        <i class="bi bi-trophy text-primary me-2"></i>Top Selling Products
+                      </h6>
+                    </div>
                     <div class="table-responsive">
-                      <table
-                        class="table table-sm table-hover align-middle mb-0 small"
-                      >
-                        <thead class="table-light">
+                      <table class="table table-hover">
+                        <thead>
                           <tr>
                             <th>Product</th>
-                            <th>Units</th>
-                            <th>Revenue</th>
+                            <th class="text-end">Units</th>
+                            <th class="text-end">Revenue</th>
                           </tr>
                         </thead>
                         <tbody id="top-products-body"></tbody>
@@ -265,351 +384,338 @@
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <!-- VIEW: POS TERMINAL -->
-          <section id="view-pos" class="view-section d-none">
-            <div class="row g-4">
-              <div class="col-lg-8">
-                <div class="card border-0 shadow-sm">
-                  <div class="card-body">
-                    <input
-                      type="text"
-                      id="pos-search"
-                      class="form-control mb-3"
-                      placeholder="Search product by name or SKU..."
-                    />
-                    <div id="pos-products" class="row g-3"></div>
+            <!-- VIEW: POS TERMINAL -->
+            <section id="view-pos" class="view-section d-none">
+              <div class="row g-4">
+                <div class="col-lg-8">
+                  <div class="surface-card mb-3">
+                    <div class="surface-card-body py-3">
+                      <div class="search-input-wrap mb-3">
+                        <i class="bi bi-search"></i>
+                        <input
+                          type="text"
+                          id="pos-search"
+                          class="form-control"
+                          placeholder="Search products by name, SKU, or category... (press /)"
+                        />
+                      </div>
+                      <div id="pos-categories" class="d-flex gap-2 overflow-x-auto pb-1"></div>
+                    </div>
+                  </div>
+                  <div id="pos-products" class="pos-grid"></div>
+                </div>
+
+                <div class="col-lg-4">
+                  <div class="surface-card pos-cart-panel">
+                    <div class="surface-card-header">
+                      <div class="d-flex align-items-center gap-2">
+                        <h6 class="fw-bold mb-0">Current Cart</h6>
+                        <span id="pos-cart-count" class="badge rounded-pill text-bg-secondary tabular-nums">0</span>
+                      </div>
+                      <button type="button" id="pos-clear-btn" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">
+                        Clear
+                      </button>
+                    </div>
+                    <div class="surface-card-body d-flex flex-column gap-3">
+                      <div>
+                        <label for="pos-customer" class="form-label small fw-semibold mb-1">Customer</label>
+                        <select id="pos-customer" class="form-select form-select-sm"></select>
+                      </div>
+
+                      <div id="pos-cart" class="cart-list"></div>
+
+                      <div class="row g-2 small">
+                        <div class="col-6">
+                          <label for="pos-discount" class="form-label mb-1">Discount ($)</label>
+                          <input type="number" id="pos-discount" value="0" min="0" step="0.01" class="form-control form-control-sm tabular-nums" />
+                        </div>
+                        <div class="col-6">
+                          <label for="pos-tax" class="form-label mb-1">Tax Rate (%)</label>
+                          <input type="number" id="pos-tax" value="18" min="0" max="100" step="0.1" class="form-control form-control-sm tabular-nums" />
+                        </div>
+                        <div class="col-6">
+                          <label for="pos-method" class="form-label mb-1">Payment Method</label>
+                          <select id="pos-method" class="form-select form-select-sm">
+                            <option value="cash">Cash</option>
+                            <option value="card">Card</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                          </select>
+                        </div>
+                        <div class="col-6">
+                          <label for="pos-paid" class="form-label mb-1">Amount Paid ($)</label>
+                          <input type="number" id="pos-paid" min="0" step="0.01" class="form-control form-control-sm tabular-nums" />
+                        </div>
+                      </div>
+
+                      <div class="border-top border-token pt-3 small">
+                        <div class="d-flex justify-content-between text-muted-token mb-1">
+                          <span>Subtotal</span>
+                          <span id="pos-subtotal" class="tabular-nums">$0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-muted-token mb-1">
+                          <span>Discount</span>
+                          <span id="pos-discount-display" class="tabular-nums">-$0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-muted-token mb-2">
+                          <span>Tax</span>
+                          <span id="pos-tax-display" class="tabular-nums">$0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between fs-5 fw-bold pt-2 border-top border-token">
+                          <span>Total</span>
+                          <span id="pos-total" class="tabular-nums">$0.00</span>
+                        </div>
+                        <div id="pos-change-row" class="d-flex justify-content-between small mt-1 d-none">
+                          <span id="pos-change-label" class="text-muted-token">Change Due</span>
+                          <span id="pos-change-val" class="fw-semibold tabular-nums">$0.00</span>
+                        </div>
+                      </div>
+
+                      <button type="button" id="pos-checkout-btn" class="btn btn-brand w-100 py-2">
+                        <i class="bi bi-check2-circle me-1"></i>Complete Sale & Print
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
+            </section>
 
-              <div class="col-lg-4">
-                <div class="card border-0 shadow-sm">
-                  <div class="card-body d-flex flex-column gap-3">
-                    <h5 class="card-title fw-bold mb-0">Current Cart</h5>
-                    <select
-                      id="pos-customer"
-                      class="form-select form-select-sm"
-                    ></select>
-                    <div
-                      id="pos-cart"
-                      class="border-top border-bottom py-2"
-                      style="max-height: 260px; overflow-y: auto"
-                    ></div>
+            <!-- VIEW: SALES & INVOICES -->
+            <section id="view-invoices" class="view-section d-none">
+              <div id="invoices-summary" class="row g-3 mb-4"></div>
 
-                    <div class="row g-2 small">
-                      <div class="col-6">
-                        <label class="form-label mb-1">Discount ($)</label>
-                        <input
-                          type="number"
-                          id="pos-discount"
-                          value="0"
-                          min="0"
-                          step="0.01"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
-                      <div class="col-6">
-                        <label class="form-label mb-1">Tax Rate (%)</label>
-                        <input
-                          type="number"
-                          id="pos-tax"
-                          value="18"
-                          min="0"
-                          step="0.1"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
-                      <div class="col-6">
-                        <label class="form-label mb-1">Payment</label>
-                        <select
-                          id="pos-method"
-                          class="form-select form-select-sm"
-                        >
-                          <option value="cash">Cash</option>
-                          <option value="card">Card</option>
-                          <option value="mobile_money">Mobile Money</option>
-                          <option value="bank_transfer">Bank Transfer</option>
-                        </select>
-                      </div>
-                      <div class="col-6">
-                        <label class="form-label mb-1">Amount Paid ($)</label>
-                        <input
-                          type="number"
-                          id="pos-paid"
-                          min="0"
-                          step="0.01"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
+              <div class="surface-card">
+                <div class="surface-card-header">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="search-input-wrap" style="min-width: 220px">
+                      <i class="bi bi-search"></i>
+                      <input type="text" id="inv-search" class="form-control form-control-sm" placeholder="Search invoice #, customer..." />
                     </div>
-
-                    <div class="border-top pt-2">
-                      <div
-                        class="d-flex justify-content-between small text-muted"
-                      >
-                        <span>Subtotal</span
-                        ><span id="pos-subtotal">$0.00</span>
-                      </div>
-                      <div
-                        class="d-flex justify-content-between fs-5 fw-bold mt-1"
-                      >
-                        <span>Total</span><span id="pos-total">$0.00</span>
-                      </div>
+                    <div class="pill-group" id="inv-status-filter">
+                      <button type="button" class="pill-btn active" data-status="">All</button>
+                      <button type="button" class="pill-btn" data-status="paid">Paid</button>
+                      <button type="button" class="pill-btn" data-status="partial">Partial</button>
+                      <button type="button" class="pill-btn" data-status="unpaid">Unpaid</button>
+                      <button type="button" class="pill-btn" data-status="void">Void</button>
                     </div>
-
-                    <button
-                      id="pos-checkout-btn"
-                      class="btn btn-success w-100 fw-semibold py-2"
-                    >
-                      <i class="bi bi-check2-circle me-1"></i>Complete Sale &
-                      Print Invoice
-                    </button>
                   </div>
+                  <button type="button" id="export-invoices-btn" class="btn btn-soft btn-sm">
+                    <i class="bi bi-download me-1"></i>Export CSV
+                  </button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>Invoice #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Cashier</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Paid</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="invoices-body"></tbody>
+                  </table>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <!-- VIEW: SALES & INVOICES -->
-          <section id="view-invoices" class="view-section d-none">
-            <div class="card border-0 shadow-sm">
-              <div class="card-body table-responsive">
-                <table class="table table-hover align-middle small mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Invoice #</th>
-                      <th>Customer</th>
-                      <th>Cashier</th>
-                      <th>Total</th>
-                      <th>Paid</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="invoices-body"></tbody>
-                </table>
+            <!-- VIEW: INVENTORY -->
+            <section id="view-inventory" class="view-section d-none">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="pill-group" id="inventory-tabs">
+                  <button type="button" class="pill-btn active" data-tab="catalog">Products Catalog</button>
+                  <button type="button" class="pill-btn" data-tab="alerts">Low Stock Alerts</button>
+                  <button type="button" class="pill-btn" data-tab="movements">Stock Movements</button>
+                  <button type="button" class="pill-btn" data-tab="categories">Categories</button>
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="button" id="export-inventory-btn" class="btn btn-soft btn-sm">
+                    <i class="bi bi-download me-1"></i>Export CSV
+                  </button>
+                  <button type="button" id="open-add-category-btn" class="btn btn-soft btn-sm">
+                    <i class="bi bi-tag me-1"></i>New Category
+                  </button>
+                  <button type="button" id="open-add-product-btn" class="btn btn-brand btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i>Add Product
+                  </button>
+                </div>
               </div>
-            </div>
-          </section>
 
-          <!-- VIEW: INVENTORY -->
-          <section id="view-inventory" class="view-section d-none">
-            <div class="card border-0 shadow-sm mb-4">
-              <div class="card-body">
-                <form id="add-product-form" class="row g-2">
-                  <div class="col-md-3">
-                    <input
-                      name="sku"
-                      required
-                      placeholder="SKU (e.g. SKU-101)"
-                      class="form-control form-control-sm"
-                    />
+              <!-- Tab: Catalog -->
+              <div id="inv-tab-catalog" class="surface-card">
+                <div class="surface-card-header">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="search-input-wrap" style="min-width: 240px">
+                      <i class="bi bi-search"></i>
+                      <input type="text" id="inventory-search" class="form-control form-control-sm" placeholder="Filter by SKU or product name..." />
+                    </div>
+                    <select id="inventory-cat-filter" class="form-select form-select-sm" style="width: auto"></select>
                   </div>
-                  <div class="col-md-3">
-                    <input
-                      name="name"
-                      required
-                      placeholder="Product Name"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-3">
-                    <select
-                      name="category_id"
-                      id="inv-category-select"
-                      class="form-select form-select-sm"
-                    ></select>
-                  </div>
-                  <div class="col-md-3">
-                    <select
-                      name="supplier_id"
-                      id="inv-supplier-select"
-                      class="form-select form-select-sm"
-                    ></select>
-                  </div>
-                  <div class="col-md-3">
-                    <input
-                      name="cost_price"
-                      type="number"
-                      step="0.01"
-                      required
-                      placeholder="Cost Price"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-3">
-                    <input
-                      name="selling_price"
-                      type="number"
-                      step="0.01"
-                      required
-                      placeholder="Selling Price"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-3">
-                    <input
-                      name="stock_quantity"
-                      type="number"
-                      required
-                      value="10"
-                      placeholder="Initial Stock"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-3">
-                    <button
-                      type="submit"
-                      class="btn btn-primary btn-sm w-100 fw-semibold"
-                    >
-                      Add Product
-                    </button>
-                  </div>
-                </form>
+                  <span id="inventory-count-label" class="small text-muted-token tabular-nums"></span>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>SKU</th>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th class="text-end">Cost</th>
+                        <th class="text-end">Price</th>
+                        <th class="text-end">Margin</th>
+                        <th class="text-end">Stock</th>
+                        <th class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="inv-products-body"></tbody>
+                  </table>
+                </div>
               </div>
-            </div>
 
-            <div class="card border-0 shadow-sm">
-              <div class="card-body table-responsive">
-                <table class="table table-hover align-middle small mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>SKU</th>
-                      <th>Name</th>
-                      <th>Category</th>
-                      <th>Cost</th>
-                      <th>Price</th>
-                      <th>Stock</th>
-                      <th>Adjust</th>
-                    </tr>
-                  </thead>
-                  <tbody id="inv-products-body"></tbody>
-                </table>
+              <!-- Tab: Low Stock Alerts -->
+              <div id="inv-tab-alerts" class="surface-card d-none">
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>SKU</th>
+                        <th>Product</th>
+                        <th>Supplier</th>
+                        <th class="text-end">On Hand</th>
+                        <th class="text-end">Reorder Level</th>
+                        <th class="text-end">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="inv-alerts-body"></tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          </section>
 
-          <!-- VIEW: PURCHASES -->
-          <section id="view-purchases" class="view-section d-none">
-            <div class="card border-0 shadow-sm mb-4">
-              <div class="card-body">
-                <form id="add-purchase-form" class="row g-2">
-                  <div class="col-md-3">
-                    <select
-                      id="po-supplier-select"
-                      required
-                      class="form-select form-select-sm"
-                    ></select>
-                  </div>
-                  <div class="col-md-3">
-                    <select
-                      id="po-product-select"
-                      required
-                      class="form-select form-select-sm"
-                    ></select>
-                  </div>
-                  <div class="col-md-2">
-                    <input
-                      id="po-qty"
-                      type="number"
-                      min="1"
-                      required
-                      placeholder="Quantity"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-2">
-                    <input
-                      id="po-cost"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      required
-                      placeholder="Unit Cost"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-2">
-                    <button
-                      type="submit"
-                      class="btn btn-primary btn-sm w-100 fw-semibold"
-                    >
-                      Record Restock
-                    </button>
-                  </div>
-                </form>
+              <!-- Tab: Movements Audit Log -->
+              <div id="inv-tab-movements" class="surface-card d-none">
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>Timestamp</th>
+                        <th>Product</th>
+                        <th>Type</th>
+                        <th class="text-end">Delta</th>
+                        <th>User</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody id="inv-movements-body"></tbody>
+                  </table>
+                </div>
               </div>
-            </div>
 
-            <div class="card border-0 shadow-sm">
-              <div class="card-body table-responsive">
-                <table class="table table-hover align-middle small mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Ref #</th>
-                      <th>Supplier</th>
-                      <th>Total Cost</th>
-                      <th>Date</th>
-                    </tr>
-                  </thead>
-                  <tbody id="purchases-body"></tbody>
-                </table>
+              <!-- Tab: Categories -->
+              <div id="inv-tab-categories" class="surface-card d-none">
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Category Name</th>
+                        <th class="text-end">Products</th>
+                      </tr>
+                    </thead>
+                    <tbody id="inv-categories-body"></tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <!-- VIEW: CUSTOMERS & SUPPLIERS -->
-          <section id="view-records" class="view-section d-none">
-            <div class="row g-4">
-              <div class="col-lg-6">
-                <div class="card border-0 shadow-sm">
-                  <div class="card-body">
-                    <h6 class="fw-bold mb-3">Customers</h6>
-                    <form id="add-customer-form" class="row g-2 mb-3">
-                      <div class="col-6">
-                        <input
-                          name="name"
-                          required
-                          placeholder="Name"
-                          class="form-control form-control-sm"
-                        />
+            <!-- VIEW: PURCHASES -->
+            <section id="view-purchases" class="view-section d-none">
+              <div class="surface-card mb-4">
+                <div class="surface-card-header">
+                  <div>
+                    <h6 class="fw-bold mb-0">Record New Purchase Order (Restock)</h6>
+                    <div class="small text-muted-token">Add one or more line items to atomically restock inventory</div>
+                  </div>
+                </div>
+                <div class="surface-card-body">
+                  <form id="add-purchase-form">
+                    <div class="row g-3 mb-3">
+                      <div class="col-md-4">
+                        <label for="po-supplier-select" class="form-label small fw-semibold">Supplier</label>
+                        <select id="po-supplier-select" required class="form-select form-select-sm"></select>
                       </div>
-                      <div class="col-6">
-                        <input
-                          name="phone"
-                          placeholder="Phone"
-                          class="form-control form-control-sm"
-                        />
+                      <div class="col-md-8">
+                        <label for="po-notes" class="form-label small fw-semibold">Notes (optional)</label>
+                        <input id="po-notes" type="text" class="form-control form-control-sm" placeholder="Invoice ref, delivery notes..." />
                       </div>
-                      <div class="col-6">
-                        <input
-                          name="email"
-                          type="email"
-                          placeholder="Email"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
-                      <div class="col-6">
-                        <button
-                          type="submit"
-                          class="btn btn-primary btn-sm w-100"
-                        >
-                          Add Customer
+                    </div>
+
+                    <div id="po-lines-container" class="d-flex flex-column gap-2 mb-3"></div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top border-token">
+                      <button type="button" id="po-add-line-btn" class="btn btn-soft btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>Add Line Item
+                      </button>
+                      <div class="d-flex align-items-center gap-3">
+                        <div class="small text-muted-token">
+                          Estimated Total:
+                          <strong id="po-total-preview" class="text-body fs-6 tabular-nums">$0.00</strong>
+                        </div>
+                        <button type="submit" class="btn btn-brand btn-sm px-3">
+                          <i class="bi bi-box-arrow-in-down me-1"></i>Commit Restock
                         </button>
                       </div>
-                    </form>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="surface-card">
+                <div class="surface-card-header">
+                  <h6 class="fw-bold mb-0">Purchase History</h6>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>Reference #</th>
+                        <th>Supplier</th>
+                        <th>Recorded By</th>
+                        <th>Notes</th>
+                        <th class="text-end">Total Cost</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody id="purchases-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: CUSTOMERS & SUPPLIERS -->
+            <section id="view-records" class="view-section d-none">
+              <div class="row g-4">
+                <div class="col-lg-6">
+                  <div class="surface-card h-100">
+                    <div class="surface-card-header">
+                      <h6 class="fw-bold mb-0"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Customers</h6>
+                      <button type="button" id="open-add-customer-btn" class="btn btn-brand btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>Add Customer
+                      </button>
+                    </div>
                     <div class="table-responsive">
-                      <table
-                        class="table table-sm table-hover align-middle small mb-0"
-                      >
-                        <thead class="table-light">
+                      <table class="table table-hover">
+                        <thead>
                           <tr>
                             <th>Name</th>
-                            <th>Phone</th>
-                            <th>Email</th>
+                            <th>Contact</th>
+                            <th class="text-end">Orders</th>
+                            <th class="text-end">Spent</th>
                           </tr>
                         </thead>
                         <tbody id="customers-body"></tbody>
@@ -617,53 +723,23 @@
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div class="col-lg-6">
-                <div class="card border-0 shadow-sm">
-                  <div class="card-body">
-                    <h6 class="fw-bold mb-3">Suppliers</h6>
-                    <form id="add-supplier-form" class="row g-2 mb-3">
-                      <div class="col-6">
-                        <input
-                          name="name"
-                          required
-                          placeholder="Company Name"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
-                      <div class="col-6">
-                        <input
-                          name="contact_person"
-                          placeholder="Contact Person"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
-                      <div class="col-6">
-                        <input
-                          name="phone"
-                          placeholder="Phone"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
-                      <div class="col-6">
-                        <button
-                          type="submit"
-                          class="btn btn-primary btn-sm w-100"
-                        >
-                          Add Supplier
-                        </button>
-                      </div>
-                    </form>
+                <div class="col-lg-6">
+                  <div class="surface-card h-100">
+                    <div class="surface-card-header">
+                      <h6 class="fw-bold mb-0"><i class="bi bi-building me-2 text-primary"></i>Suppliers</h6>
+                      <button type="button" id="open-add-supplier-btn" class="btn btn-brand btn-sm" data-roles="admin,manager">
+                        <i class="bi bi-plus-lg me-1"></i>Add Supplier
+                      </button>
+                    </div>
                     <div class="table-responsive">
-                      <table
-                        class="table table-sm table-hover align-middle small mb-0"
-                      >
-                        <thead class="table-light">
+                      <table class="table table-hover">
+                        <thead>
                           <tr>
-                            <th>Name</th>
-                            <th>Contact</th>
+                            <th>Company</th>
+                            <th>Contact Person</th>
                             <th>Phone</th>
+                            <th class="text-end">SKUs</th>
                           </tr>
                         </thead>
                         <tbody id="suppliers-body"></tbody>
@@ -672,172 +748,114 @@
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <!-- VIEW: EXPENSES -->
-          <section id="view-expenses" class="view-section d-none">
-            <div class="card border-0 shadow-sm mb-4">
-              <div class="card-body">
-                <form id="add-expense-form" class="row g-2">
-                  <div class="col-md-3">
-                    <input
-                      name="category"
-                      required
-                      placeholder="Category (Rent, Power)"
-                      class="form-control form-control-sm"
-                    />
+            <!-- VIEW: EXPENSES -->
+            <section id="view-expenses" class="view-section d-none">
+              <div class="surface-card mb-4">
+                <div class="surface-card-header">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="date" id="exp-start" class="form-control form-control-sm" style="width: auto" aria-label="Expense start date" />
+                    <span class="small text-muted-token">to</span>
+                    <input type="date" id="exp-end" class="form-control form-control-sm" style="width: auto" aria-label="Expense end date" />
+                    <button type="button" id="exp-filter-btn" class="btn btn-soft btn-sm">Filter</button>
                   </div>
-                  <div class="col-md-5">
-                    <input
-                      name="description"
-                      required
-                      placeholder="Description"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-2">
-                    <input
-                      name="amount"
-                      type="number"
-                      step="0.01"
-                      required
-                      placeholder="Amount"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-2">
-                    <button
-                      type="submit"
-                      class="btn btn-primary btn-sm w-100 fw-semibold"
-                    >
-                      Add Expense
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted-token me-2">
+                      Total: <strong id="exp-total-label" class="text-body tabular-nums">$0.00</strong>
+                    </span>
+                    <button type="button" id="export-expenses-btn" class="btn btn-soft btn-sm">
+                      <i class="bi bi-download me-1"></i>CSV
+                    </button>
+                    <button type="button" id="open-add-expense-btn" class="btn btn-brand btn-sm">
+                      <i class="bi bi-plus-lg me-1"></i>Log Expense
                     </button>
                   </div>
-                </form>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Recorded By</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="expenses-body"></tbody>
+                  </table>
+                </div>
               </div>
-            </div>
+            </section>
 
-            <div class="card border-0 shadow-sm">
-              <div class="card-body table-responsive">
-                <table class="table table-hover align-middle small mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Date</th>
-                      <th>Category</th>
-                      <th>Description</th>
-                      <th>Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody id="expenses-body"></tbody>
-                </table>
+            <!-- VIEW: STAFF & USERS (Admin Only) -->
+            <section id="view-users" class="view-section d-none">
+              <div class="surface-card">
+                <div class="surface-card-header">
+                  <div>
+                    <h6 class="fw-bold mb-0">Staff Accounts & Roles</h6>
+                    <div class="small text-muted-token">Manage access permissions across Admin, Manager, and Cashier roles</div>
+                  </div>
+                  <button type="button" id="open-add-user-btn" class="btn btn-brand btn-sm">
+                    <i class="bi bi-person-plus me-1"></i>Add Staff User
+                  </button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="users-body"></tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          </section>
-
-          <!-- VIEW: STAFF & USERS (Admin Only) -->
-          <section id="view-users" class="view-section d-none">
-            <div class="card border-0 shadow-sm mb-4">
-              <div class="card-body">
-                <form id="add-user-form" class="row g-2">
-                  <div class="col-md-3">
-                    <input
-                      name="full_name"
-                      required
-                      placeholder="Full Name"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-3">
-                    <input
-                      name="email"
-                      type="email"
-                      required
-                      placeholder="Email"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-2">
-                    <input
-                      name="password"
-                      type="password"
-                      required
-                      placeholder="Password"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-md-2">
-                    <select name="role" class="form-select form-select-sm">
-                      <option value="cashier">Cashier</option>
-                      <option value="manager">Manager</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </div>
-                  <div class="col-md-2">
-                    <button
-                      type="submit"
-                      class="btn btn-primary btn-sm w-100 fw-semibold"
-                    >
-                      Create User
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-
-            <div class="card border-0 shadow-sm">
-              <div class="card-body table-responsive">
-                <table class="table table-hover align-middle small mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Name</th>
-                      <th>Email</th>
-                      <th>Role</th>
-                      <th>Status</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="users-body"></tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-        </main>
-      </div>
-    </div>
-
-    <!-- 3. PRINTABLE INVOICE MODAL -->
-    <div
-      id="invoice-modal"
-      class="overlay-backdrop d-none"
-      style="background-color: rgba(0, 0, 0, 0.6)"
-    >
-      <div
-        class="d-flex align-items-center justify-content-center min-vh-100 p-3"
-      >
-        <div
-          class="card shadow-lg border-0 rounded-4"
-          style="max-width: 680px; width: 100%"
-        >
-          <div class="card-body p-4">
-            <div id="invoice-print-area"></div>
-            <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-3">
-              <button
-                id="close-invoice-modal"
-                class="btn btn-outline-secondary btn-sm"
-              >
-                Close
-              </button>
-              <button id="print-invoice-btn" class="btn btn-primary btn-sm">
-                <i class="bi bi-printer me-1"></i>Print / Save PDF
-              </button>
-            </div>
-          </div>
+            </section>
+          </main>
         </div>
       </div>
     </div>
 
+    <!-- 3. PRINTABLE INVOICE MODAL -->
+    <div id="invoice-modal" class="app-modal-backdrop d-none" role="dialog" aria-modal="true">
+      <div class="app-modal-dialog modal-lg">
+        <div class="app-modal-header">
+          <h6 class="fw-bold mb-0">Invoice Receipt</h6>
+          <button type="button" class="btn-close" data-close-modal="invoice-modal" aria-label="Close"></button>
+        </div>
+        <div class="app-modal-body">
+          <div id="invoice-print-area"></div>
+        </div>
+        <div class="app-modal-footer">
+          <button type="button" class="btn btn-soft btn-sm" data-close-modal="invoice-modal">Close</button>
+          <button type="button" id="print-invoice-btn" class="btn btn-brand btn-sm">
+            <i class="bi bi-printer me-1"></i>Print / Save PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. GENERIC REUSABLE FORM / CONFIRM MODAL -->
+    <div id="app-modal" class="app-modal-backdrop d-none" role="dialog" aria-modal="true">
+      <div id="app-modal-dialog" class="app-modal-dialog">
+        <div class="app-modal-header">
+          <h6 id="app-modal-title" class="fw-bold mb-0">Modal</h6>
+          <button type="button" class="btn-close" id="app-modal-close" aria-label="Close"></button>
+        </div>
+        <div id="app-modal-body" class="app-modal-body"></div>
+        <div id="app-modal-footer" class="app-modal-footer"></div>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/utils.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/app.js"></script>
   </body>

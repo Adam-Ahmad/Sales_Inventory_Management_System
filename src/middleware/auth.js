@@ -1,28 +1,42 @@
 const jwt = require("jsonwebtoken");
+const config = require("../config/env");
+const AppError = require("../utils/AppError");
 
 function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Authentication required" });
+    return next(AppError.unauthorized("Authentication required"));
   }
 
   try {
-    const token = authHeader.split(" ")[1];
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
+    const token = authHeader.slice(7).trim();
+    if (!token) {
+      return next(AppError.unauthorized("Authentication token missing"));
+    }
+    const payload = jwt.verify(token, config.jwtSecret);
+    req.user = {
+      id: payload.id,
+      role: payload.role,
+      full_name: payload.full_name,
+    };
+    return next();
   } catch (err) {
-    return res.status(403).json({ error: "Invalid or expired token" });
+    if (err.name === "TokenExpiredError") {
+      return next(AppError.unauthorized("Session expired. Please sign in again."));
+    }
+    return next(AppError.unauthorized("Invalid authentication token"));
   }
 }
 
 function authorize(allowedRoles = []) {
   return (req, res, next) => {
-    if (!allowedRoles.includes(req.user.role)) {
-      return res
-        .status(403)
-        .json({ error: "Insufficient permissions for this action" });
+    if (!req.user) {
+      return next(AppError.unauthorized("Authentication required"));
     }
-    next();
+    if (!allowedRoles.includes(req.user.role)) {
+      return next(AppError.forbidden("Insufficient permissions for this action"));
+    }
+    return next();
   };
 }
 

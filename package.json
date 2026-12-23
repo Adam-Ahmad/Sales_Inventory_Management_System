@@ -1,11 +1,13 @@
 {
   "name": "sales-inventory-system",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "description": "Modern Sales, POS, and Inventory Management System built with Node.js, Express, PostgreSQL, and a responsive SaaS UI.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node database/seed.js"
+    "seed": "node database/seed.js",
+    "check": "node --check src/server.js && node --check src/app.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

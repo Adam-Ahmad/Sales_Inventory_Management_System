@@ -1,42 +1,68 @@
 const express = require("express");
-const db = require("../config/db");
+const asyncHandler = require("../utils/asyncHandler");
 const { authenticate, authorize } = require("../middleware/auth");
+const recordsService = require("../services/records.service");
 
 const router = express.Router();
 
 // Customers
-router.get("/customers", authenticate, async (req, res) => {
-  const { rows } = await db.query("SELECT * FROM customers ORDER BY name ASC");
-  res.json(rows);
-});
+router.get(
+  "/customers",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const customers = await recordsService.listCustomers();
+    res.json(customers);
+  }),
+);
 
-router.post("/customers", authenticate, async (req, res) => {
-  const { name, phone, email, address } = req.body;
-  const { rows } = await db.query(
-    "INSERT INTO customers (name, phone, email, address) VALUES ($1, $2, $3, $4) RETURNING *",
-    [name, phone, email, address],
-  );
-  res.status(201).json(rows[0]);
-});
+router.post(
+  "/customers",
+  authenticate,
+  authorize(["admin", "manager", "cashier"]),
+  asyncHandler(async (req, res) => {
+    const customer = await recordsService.createCustomer(req.body);
+    res.status(201).json(customer);
+  }),
+);
+
+router.patch(
+  "/customers/:id",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const customer = await recordsService.updateCustomer(req.params.id, req.body);
+    res.json(customer);
+  }),
+);
 
 // Suppliers
-router.get("/suppliers", authenticate, async (req, res) => {
-  const { rows } = await db.query("SELECT * FROM suppliers ORDER BY name ASC");
-  res.json(rows);
-});
+router.get(
+  "/suppliers",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const suppliers = await recordsService.listSuppliers();
+    res.json(suppliers);
+  }),
+);
 
 router.post(
   "/suppliers",
   authenticate,
   authorize(["admin", "manager"]),
-  async (req, res) => {
-    const { name, contact_person, phone, email, address } = req.body;
-    const { rows } = await db.query(
-      "INSERT INTO suppliers (name, contact_person, phone, email, address) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-      [name, contact_person, phone, email, address],
-    );
-    res.status(201).json(rows[0]);
-  },
+  asyncHandler(async (req, res) => {
+    const supplier = await recordsService.createSupplier(req.body);
+    res.status(201).json(supplier);
+  }),
+);
+
+router.patch(
+  "/suppliers/:id",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const supplier = await recordsService.updateSupplier(req.params.id, req.body);
+    res.json(supplier);
+  }),
 );
 
 // Expenses
@@ -44,34 +70,30 @@ router.get(
   "/expenses",
   authenticate,
   authorize(["admin", "manager"]),
-  async (req, res) => {
-    const { start, end } = req.query;
-    const { rows } = await db.query(
-      `SELECT e.*, u.full_name AS recorded_by
-     FROM expenses e
-     LEFT JOIN users u ON e.user_id = u.id
-     WHERE ($1::date IS NULL OR e.expense_date >= $1)
-       AND ($2::date IS NULL OR e.expense_date <= $2)
-     ORDER BY e.expense_date DESC`,
-      [start || null, end || null],
-    );
-    res.json(rows);
-  },
+  asyncHandler(async (req, res) => {
+    const expenses = await recordsService.listExpenses(req.query);
+    res.json(expenses);
+  }),
 );
 
 router.post(
   "/expenses",
   authenticate,
   authorize(["admin", "manager"]),
-  async (req, res) => {
-    const { category, description, amount, expense_date } = req.body;
-    const { rows } = await db.query(
-      `INSERT INTO expenses (category, description, amount, expense_date, user_id)
-     VALUES ($1, $2, $3, COALESCE($4, CURRENT_DATE), $5) RETURNING *`,
-      [category, description, amount, expense_date || null, req.user.id],
-    );
-    res.status(201).json(rows[0]);
-  },
+  asyncHandler(async (req, res) => {
+    const expense = await recordsService.createExpense(req.body, req.user.id);
+    res.status(201).json(expense);
+  }),
+);
+
+router.delete(
+  "/expenses/:id",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const result = await recordsService.deleteExpense(req.params.id);
+    res.json(result);
+  }),
 );
 
 module.exports = router;

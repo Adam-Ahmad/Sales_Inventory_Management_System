@@ -1,78 +1,127 @@
 const express = require("express");
-const db = require("../config/db");
+const asyncHandler = require("../utils/asyncHandler");
 const { authenticate, authorize } = require("../middleware/auth");
+const inventoryService = require("../services/inventory.service");
 
 const router = express.Router();
 
-// --- ALL router.get / router.post / router.patch routes go here ---
-
-module.exports = router;
 // Categories
-router.get("/categories", authenticate, async (req, res) => {
-  const { rows } = await db.query("SELECT * FROM categories ORDER BY name ASC");
-  res.json(rows);
-});
+router.get(
+  "/categories",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const categories = await inventoryService.listCategories();
+    res.json(categories);
+  }),
+);
 
-// Manual stock adjustment (damage, recount, shrink)
+router.post(
+  "/categories",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const category = await inventoryService.createCategory(req.body);
+    res.status(201).json(category);
+  }),
+);
+
+// Alerts (declared before /:id routes)
+router.get(
+  "/alerts/low-stock",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const alerts = await inventoryService.getLowStockAlerts();
+    res.json(alerts);
+  }),
+);
+
+// Products CRUD
+router.get(
+  "/products",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const products = await inventoryService.listProducts({
+      q: req.query.q,
+      category_id: req.query.category_id,
+    });
+    res.json(products);
+  }),
+);
+
+router.get(
+  "/products/:id",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const product = await inventoryService.getProductById(req.params.id);
+    res.json(product);
+  }),
+);
+
+router.post(
+  "/products",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const product = await inventoryService.createProduct(req.body, req.user.id);
+    res.status(201).json(product);
+  }),
+);
+
+router.patch(
+  "/products/:id",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const product = await inventoryService.updateProduct(req.params.id, req.body);
+    res.json(product);
+  }),
+);
+
+// Atomic stock adjustment (damage, recount, shrink)
 router.post(
   "/products/:id/adjust",
   authenticate,
   authorize(["admin", "manager"]),
-  async (req, res) => {
-    const { quantity_change, notes } = req.body;
-    const client = await db.getClient();
-    try {
-      await client.query("BEGIN");
-      const { rows } = await client.query(
-        "UPDATE products SET stock_quantity = stock_quantity + $1, updated_at = NOW() WHERE id = $2 RETURNING *",
-        [Number(quantity_change), req.params.id],
-      );
-      await client.query(
-        `INSERT INTO stock_movements (product_id, user_id, movement_type, quantity_change, notes)
-       VALUES ($1, $2, 'adjustment', $3, $4)`,
-        [
-          req.params.id,
-          req.user.id,
-          Number(quantity_change),
-          notes || "Manual adjustment",
-        ],
-      );
-      await client.query("COMMIT");
-      res.json(rows[0]);
-    } catch (err) {
-      await client.query("ROLLBACK");
-      res.status(400).json({ error: err.message });
-    } finally {
-      client.release();
-    }
-  },
+  asyncHandler(async (req, res) => {
+    const product = await inventoryService.adjustStock(
+      req.params.id,
+      req.body,
+      req.user.id,
+    );
+    res.json(product);
+  }),
 );
 
-// Stock Movement Audit Log & Purchase History
-router.get("/movements", authenticate, async (req, res) => {
-  const { rows } = await db.query(`
-    SELECT m.*, p.name AS product_name, p.sku, u.full_name AS user_name
-    FROM stock_movements m
-    JOIN products p ON m.product_id = p.id
-    LEFT JOIN users u ON m.user_id = u.id
-    ORDER BY m.created_at DESC
-    LIMIT 100
-  `);
-  res.json(rows);
-});
+// Stock Movement Audit Log
+router.get(
+  "/movements",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const movements = await inventoryService.listMovements(req.query);
+    res.json(movements);
+  }),
+);
 
+// Purchases / Restocking
 router.get(
   "/purchases",
   authenticate,
   authorize(["admin", "manager"]),
-  async (req, res) => {
-    const { rows } = await db.query(`
-    SELECT po.*, s.name AS supplier_name, u.full_name AS user_name
-    FROM purchases po
-    LEFT JOIN suppliers s ON po.supplier_id = s.id
-    LEFT JOIN users u ON po.user_id = u.id
-    ORDER BY po.purchase_date DESC
-  `);
-    res.json(rows);
-  },
+  asyncHandler(async (req, res) => {
+    const purchases = await inventoryService.listPurchases(req.query);
+    res.json(purchases);
+  }),
 );
+
+router.post(
+  "/purchases",
+  authenticate,
+  authorize(["admin", "manager"]),
+  asyncHandler(async (req, res) => {
+    const purchase = await inventoryService.createPurchase(req.body, req.user.id);
+    res.status(201).json(purchase);
+  }),
+);
+
+module.exports = router;

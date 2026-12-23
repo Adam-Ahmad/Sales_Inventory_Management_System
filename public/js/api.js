@@ -1,5 +1,6 @@
 const API = {
   baseUrl: "/api",
+  timeoutMs: 15000,
 
   getToken() {
     return localStorage.getItem("sis_jwt_token");
@@ -12,26 +13,45 @@ const API = {
 
   async request(path, options = {}) {
     const token = this.getToken();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeoutMs);
+
     const headers = {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     };
 
-    const res = await fetch(`${this.baseUrl}${path}`, { ...options, headers });
-    const data = await res.json().catch(() => ({}));
+    try {
+      const res = await fetch(`${this.baseUrl}${path}`, {
+        ...options,
+        headers,
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
 
-    if (res.status === 401) {
-      this.setToken(null);
-      window.dispatchEvent(new CustomEvent("auth:logout"));
-      throw new Error(data.error || "Session expired. Please sign in again.");
-    }
+      if (res.status === 401 && path !== "/auth/login") {
+        this.setToken(null);
+        window.dispatchEvent(new CustomEvent("auth:logout"));
+        throw new Error(data.error || "Session expired. Please sign in again.");
+      }
 
-    if (!res.ok) {
-      throw new Error(data.error || `Request failed (${res.status})`);
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "AbortError") {
+        throw new Error("Request timed out. Please check your connection.");
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
     }
-    return data;
   },
+
+  // Health
+  health: () => API.request("/health"),
 
   // Auth & Users
   login: (email, password) =>
@@ -53,11 +73,21 @@ const API = {
     }),
 
   // Inventory & Purchases
-  getProducts: (q = "") =>
-    API.request(`/inventory/products?q=${encodeURIComponent(q)}`),
+  getProducts: (q = "", categoryId = "") => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (categoryId) params.set("category_id", categoryId);
+    const qs = params.toString();
+    return API.request(`/inventory/products${qs ? `?${qs}` : ""}`);
+  },
   createProduct: (payload) =>
     API.request("/inventory/products", {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateProduct: (id, payload) =>
+    API.request(`/inventory/products/${id}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
   adjustStock: (id, payload) =>
@@ -66,7 +96,13 @@ const API = {
       body: JSON.stringify(payload),
     }),
   getLowStock: () => API.request("/inventory/alerts/low-stock"),
+  getMovements: () => API.request("/inventory/movements?limit=150"),
   getCategories: () => API.request("/inventory/categories"),
+  createCategory: (name) =>
+    API.request("/inventory/categories", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
   getPurchases: () => API.request("/inventory/purchases"),
   createPurchase: (payload) =>
     API.request("/inventory/purchases", {
@@ -75,7 +111,13 @@ const API = {
     }),
 
   // Sales & Invoices
-  getInvoices: () => API.request("/sales/invoices"),
+  getInvoices: ({ status = "", q = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (q) params.set("q", q);
+    const qs = params.toString();
+    return API.request(`/sales/invoices${qs ? `?${qs}` : ""}`);
+  },
   getInvoiceDetails: (id) => API.request(`/sales/invoices/${id}`),
   createInvoice: (payload) =>
     API.request("/sales/invoices", {
@@ -103,13 +145,20 @@ const API = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  getExpenses: (start = "", end = "") =>
-    API.request(`/records/expenses?start=${start}&end=${end}`),
+  getExpenses: (start = "", end = "") => {
+    const params = new URLSearchParams();
+    if (start) params.set("start", start);
+    if (end) params.set("end", end);
+    const qs = params.toString();
+    return API.request(`/records/expenses${qs ? `?${qs}` : ""}`);
+  },
   createExpense: (payload) =>
     API.request("/records/expenses", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  deleteExpense: (id) =>
+    API.request(`/records/expenses/${id}`, { method: "DELETE" }),
 
   // Reports & Analytics
   getProfitLoss: (start, end) =>

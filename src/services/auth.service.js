@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const db = require("../config/db");
+const { User } = require("../models");
 const config = require("../config/env");
 const AppError = require("../utils/AppError");
 const {
@@ -14,14 +14,11 @@ async function login({ email, password }) {
   const normalizedEmail = requireEmail(email);
   const rawPassword = requireString(password, "Password", { min: 1, max: 128 });
 
-  const { rows } = await db.query(
-    `SELECT id, full_name, email, password_hash, role, is_active
-     FROM users
-     WHERE email = $1`,
-    [normalizedEmail],
-  );
+  const user = await User.findOne({
+    where: { email: normalizedEmail },
+    attributes: ["id", "full_name", "email", "password_hash", "role", "is_active"],
+  });
 
-  const user = rows[0];
   if (!user || !user.is_active) {
     throw AppError.unauthorized("Invalid email or password");
   }
@@ -49,25 +46,21 @@ async function login({ email, password }) {
 }
 
 async function getProfile(userId) {
-  const { rows } = await db.query(
-    `SELECT id, full_name, email, role, is_active, created_at
-     FROM users
-     WHERE id = $1`,
-    [userId],
-  );
-  if (!rows.length || !rows[0].is_active) {
+  const user = await User.findByPk(userId, {
+    attributes: ["id", "full_name", "email", "role", "is_active", "created_at"],
+  });
+  if (!user || !user.is_active) {
     throw AppError.unauthorized("Session invalid or account disabled");
   }
-  return rows[0];
+  return user.toJSON();
 }
 
 async function listUsers() {
-  const { rows } = await db.query(
-    `SELECT id, full_name, email, role, is_active, created_at
-     FROM users
-     ORDER BY id ASC`,
-  );
-  return rows;
+  const users = await User.findAll({
+    attributes: ["id", "full_name", "email", "role", "is_active", "created_at"],
+    order: [["id", "ASC"]],
+  });
+  return users.map((u) => u.toJSON());
 }
 
 async function createUser({ full_name, email, password, role }) {
@@ -77,13 +70,21 @@ async function createUser({ full_name, email, password, role }) {
   const cleanRole = requireRole(role);
 
   const passwordHash = await bcrypt.hash(cleanPassword, config.bcryptRounds);
-  const { rows } = await db.query(
-    `INSERT INTO users (full_name, email, password_hash, role)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, full_name, email, role, is_active, created_at`,
-    [cleanName, cleanEmail, passwordHash, cleanRole],
-  );
-  return rows[0];
+  const user = await User.create({
+    full_name: cleanName,
+    email: cleanEmail,
+    password_hash: passwordHash,
+    role: cleanRole,
+  });
+
+  return {
+    id: user.id,
+    full_name: user.full_name,
+    email: user.email,
+    role: user.role,
+    is_active: user.is_active,
+    created_at: user.created_at,
+  };
 }
 
 async function updateUserStatus(targetIdRaw, isActiveRaw, actorUserId) {
@@ -95,17 +96,22 @@ async function updateUserStatus(targetIdRaw, isActiveRaw, actorUserId) {
     throw AppError.badRequest("You cannot disable your own account");
   }
 
-  const { rows } = await db.query(
-    `UPDATE users
-     SET is_active = $1
-     WHERE id = $2
-     RETURNING id, full_name, email, role, is_active, created_at`,
-    [isActiveRaw, targetId],
-  );
-  if (!rows.length) {
+  const user = await User.findByPk(targetId);
+  if (!user) {
     throw AppError.notFound("User not found");
   }
-  return rows[0];
+
+  user.is_active = isActiveRaw;
+  await user.save();
+
+  return {
+    id: user.id,
+    full_name: user.full_name,
+    email: user.email,
+    role: user.role,
+    is_active: user.is_active,
+    created_at: user.created_at,
+  };
 }
 
 module.exports = {

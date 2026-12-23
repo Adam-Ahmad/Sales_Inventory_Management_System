@@ -1,12 +1,31 @@
 const AppError = require("../utils/AppError");
 const config = require("../config/env");
 
-function mapPostgresError(err) {
-  if (!err || !err.code) return null;
+function mapDatabaseError(err) {
+  if (!err) return null;
 
-  switch (err.code) {
+  // Sequelize ORM error types
+  if (err.name === "SequelizeUniqueConstraintError") {
+    const field = err.errors?.[0]?.path || "record";
+    return AppError.conflict(`A record with this ${field} already exists`);
+  }
+  if (err.name === "SequelizeForeignKeyConstraintError") {
+    return AppError.badRequest(
+      "Referenced record does not exist or is still in use by other records",
+    );
+  }
+  if (err.name === "SequelizeValidationError") {
+    const msg = err.errors?.[0]?.message || "Validation failed";
+    return AppError.badRequest(msg);
+  }
+
+  const pgCode = err.code || err.original?.code || err.parent?.code;
+  if (!pgCode) return null;
+
+  switch (pgCode) {
     case "23505": {
-      const fieldMatch = err.detail && err.detail.match(/\(([^)]+)\)=/);
+      const detail = err.detail || err.original?.detail || "";
+      const fieldMatch = detail.match(/\(([^)]+)\)=/);
       const field = fieldMatch ? fieldMatch[1] : "record";
       return AppError.conflict(`A record with this ${field} already exists`);
     }
@@ -15,9 +34,7 @@ function mapPostgresError(err) {
         "Referenced record does not exist or is still in use by other records",
       );
     case "23502":
-      return AppError.badRequest(
-        `Missing required field${err.column ? `: ${err.column}` : ""}`,
-      );
+      return AppError.badRequest("Missing required database field");
     case "23514":
       return AppError.badRequest("Data violates a validation constraint");
     case "22P02":
@@ -33,7 +50,7 @@ function notFoundHandler(req, res, next) {
 
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  const mapped = err instanceof AppError ? err : mapPostgresError(err);
+  const mapped = err instanceof AppError ? err : mapDatabaseError(err);
 
   if (mapped) {
     if (mapped.statusCode >= 500) {
@@ -50,16 +67,14 @@ function errorHandler(err, req, res, next) {
       );
     }
 
-    const body = {
+    return res.status(mapped.statusCode).json({
       error: mapped.message,
       code: mapped.code,
       ...(mapped.details ? { details: mapped.details } : {}),
       ...(req.id ? { requestId: req.id } : {}),
-    };
-    return res.status(mapped.statusCode).json(body);
+    });
   }
 
-  // Handle malformed JSON bodies from express.json()
   if (err && err.type === "entity.parse.failed") {
     return res.status(400).json({
       error: "Invalid JSON payload",

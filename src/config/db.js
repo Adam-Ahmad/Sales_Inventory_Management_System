@@ -1,69 +1,43 @@
-const { Pool } = require("pg");
+const { Sequelize } = require("sequelize");
 const config = require("./env");
 
-const pool = new Pool({
-  connectionString: config.databaseUrl,
-  max: config.pgPoolMax,
-  idleTimeoutMillis: config.pgIdleTimeoutMs,
-  connectionTimeoutMillis: config.pgConnTimeoutMs,
+const sequelize = new Sequelize(config.databaseUrl, {
+  dialect: "postgres",
+  logging: false,
+  dialectOptions: config.pgSsl ? { ssl: config.pgSsl } : {},
+  pool: {
+    max: config.pgPoolMax,
+    min: 0,
+    acquire: config.pgConnTimeoutMs + 10000,
+    idle: config.pgIdleTimeoutMs,
+  },
+  define: {
+    underscored: true,
+    freezeTableName: true,
+  },
 });
-
-pool.on("error", (err) => {
-  console.error(
-    JSON.stringify({
-      level: "error",
-      event: "pg_pool_error",
-      message: err.message,
-      timestamp: new Date().toISOString(),
-    }),
-  );
-});
-
-async function query(text, params) {
-  return pool.query(text, params);
-}
-
-async function getClient() {
-  return pool.connect();
-}
 
 /**
- * Execute a unit of work inside a single ACID PostgreSQL transaction.
- * Automatically commits on success, rolls back on error, and always releases the client.
+ * Execute a unit of work inside a single ACID Sequelize transaction.
+ * Automatically commits on resolve and rolls back on reject.
  */
 async function withTransaction(callback) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const result = await callback(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (err) {
-    try {
-      await client.query("ROLLBACK");
-    } catch (rollbackErr) {
-      console.error("Transaction rollback error:", rollbackErr.message);
-    }
-    throw err;
-  } finally {
-    client.release();
-  }
+  return sequelize.transaction(callback);
 }
 
 async function ping() {
   const start = Date.now();
-  await pool.query("SELECT 1");
+  await sequelize.authenticate();
   return Date.now() - start;
 }
 
 async function close() {
-  await pool.end();
+  await sequelize.close();
 }
 
 module.exports = {
-  pool,
-  query,
-  getClient,
+  sequelize,
+  Sequelize,
   withTransaction,
   ping,
   close,

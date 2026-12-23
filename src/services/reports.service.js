@@ -1,4 +1,4 @@
-const db = require("../config/db");
+const { sequelize } = require("../models");
 const {
   roundMoney,
   parseIsoDate,
@@ -7,16 +7,17 @@ const {
 
 function resolveRange(query = {}) {
   const defaults = getDefaultDateRange();
-  const start = parseIsoDate(query.start, defaults.start);
-  const end = parseIsoDate(query.end, defaults.end);
-  return { start, end };
+  return {
+    start: parseIsoDate(query.start, defaults.start),
+    end: parseIsoDate(query.end, defaults.end),
+  };
 }
 
 async function getProfitLoss(query = {}) {
   const { start, end } = resolveRange(query);
 
-  const [salesRes, cogsRes, expenseRes] = await Promise.all([
-    db.query(
+  const [[salesRows], [cogsRows], [expenseRows]] = await Promise.all([
+    sequelize.query(
       `SELECT
          COUNT(*)::int AS invoice_count,
          COALESCE(SUM(subtotal), 0) AS gross_sales,
@@ -28,38 +29,34 @@ async function getProfitLoss(query = {}) {
          COALESCE(SUM(total_amount - amount_paid), 0) AS total_receivables
        FROM invoices
        WHERE status != 'void'
-         AND created_at::date BETWEEN $1::date AND $2::date`,
-      [start, end],
+         AND created_at::date BETWEEN :start::date AND :end::date`,
+      { replacements: { start, end } },
     ),
-    db.query(
+    sequelize.query(
       `SELECT COALESCE(SUM(ii.quantity * ii.cost_price), 0) AS cogs
        FROM invoice_items ii
        JOIN invoices i ON ii.invoice_id = i.id
        WHERE i.status != 'void'
-         AND i.created_at::date BETWEEN $1::date AND $2::date`,
-      [start, end],
+         AND i.created_at::date BETWEEN :start::date AND :end::date`,
+      { replacements: { start, end } },
     ),
-    db.query(
+    sequelize.query(
       `SELECT COALESCE(SUM(amount), 0) AS total_expenses
        FROM expenses
-       WHERE expense_date BETWEEN $1::date AND $2::date`,
-      [start, end],
+       WHERE expense_date BETWEEN :start::date AND :end::date`,
+      { replacements: { start, end } },
     ),
   ]);
 
-  const s = salesRes.rows[0];
+  const s = salesRows[0];
   const grossSales = roundMoney(s.gross_sales);
   const totalDiscounts = roundMoney(s.total_discounts);
   const netSales = roundMoney(s.net_sales);
   const totalTax = roundMoney(s.total_tax);
-  const cogs = roundMoney(cogsRes.rows[0].cogs);
+  const cogs = roundMoney(cogsRows[0].cogs);
   const grossProfit = roundMoney(netSales - cogs);
-  const totalExpenses = roundMoney(expenseRes.rows[0].total_expenses);
+  const totalExpenses = roundMoney(expenseRows[0].total_expenses);
   const netProfit = roundMoney(grossProfit - totalExpenses);
-  const grossMarginPct =
-    netSales > 0 ? roundMoney((grossProfit / netSales) * 100) : 0;
-  const netMarginPct =
-    netSales > 0 ? roundMoney((netProfit / netSales) * 100) : 0;
 
   return {
     period: { start, end },
@@ -73,17 +70,17 @@ async function getProfitLoss(query = {}) {
     total_receivables: roundMoney(s.total_receivables),
     cogs,
     gross_profit: grossProfit,
-    gross_margin_pct: grossMarginPct,
+    gross_margin_pct: netSales > 0 ? roundMoney((grossProfit / netSales) * 100) : 0,
     total_expenses: totalExpenses,
     net_profit: netProfit,
-    net_margin_pct: netMarginPct,
+    net_margin_pct: netSales > 0 ? roundMoney((netProfit / netSales) * 100) : 0,
   };
 }
 
 async function getAnalyticsOverview() {
-  const [topProductsRes, inventoryStatsRes, paymentMixRes, customerStatsRes] =
+  const [[topProducts], [inventoryRows], [paymentMix], [customerRows]] =
     await Promise.all([
-      db.query(`
+      sequelize.query(`
         SELECT
           p.id,
           p.sku,
@@ -99,7 +96,7 @@ async function getAnalyticsOverview() {
         ORDER BY revenue DESC
         LIMIT 10
       `),
-      db.query(`
+      sequelize.query(`
         SELECT
           COUNT(*)::int AS total_products,
           COALESCE(SUM(stock_quantity), 0)::int AS total_units,
@@ -109,7 +106,7 @@ async function getAnalyticsOverview() {
           COALESCE(SUM(stock_quantity * selling_price), 0) AS inventory_retail_value
         FROM products
       `),
-      db.query(`
+      sequelize.query(`
         SELECT
           payment_method,
           COUNT(*)::int AS count,
@@ -119,24 +116,22 @@ async function getAnalyticsOverview() {
         GROUP BY payment_method
         ORDER BY total DESC
       `),
-      db.query(`
-        SELECT COUNT(*)::int AS total_customers FROM customers
-      `),
+      sequelize.query(`SELECT COUNT(*)::int AS total_customers FROM customers`),
     ]);
 
   return {
-    top_products: topProductsRes.rows,
-    inventory: inventoryStatsRes.rows[0],
-    payment_mix: paymentMixRes.rows,
-    total_customers: customerStatsRes.rows[0].total_customers,
+    top_products: topProducts,
+    inventory: inventoryRows[0],
+    payment_mix: paymentMix,
+    total_customers: customerRows[0].total_customers,
   };
 }
 
 async function getCharts(query = {}) {
   const { start, end } = resolveRange(query);
 
-  const [dailyTrend, expenseBreakdown] = await Promise.all([
-    db.query(
+  const [[dailyTrend], [expenseBreakdown]] = await Promise.all([
+    sequelize.query(
       `SELECT
          i.created_at::date AS day,
          COALESCE(SUM(i.subtotal - i.discount_amount), 0) AS revenue,
@@ -147,25 +142,25 @@ async function getCharts(query = {}) {
          )), 0) AS cogs
        FROM invoices i
        WHERE i.status != 'void'
-         AND i.created_at::date BETWEEN $1::date AND $2::date
+         AND i.created_at::date BETWEEN :start::date AND :end::date
        GROUP BY day
        ORDER BY day ASC`,
-      [start, end],
+      { replacements: { start, end } },
     ),
-    db.query(
+    sequelize.query(
       `SELECT category, SUM(amount) AS total
        FROM expenses
-       WHERE expense_date BETWEEN $1::date AND $2::date
+       WHERE expense_date BETWEEN :start::date AND :end::date
        GROUP BY category
        ORDER BY total DESC`,
-      [start, end],
+      { replacements: { start, end } },
     ),
   ]);
 
   return {
     period: { start, end },
-    daily_trend: dailyTrend.rows,
-    expense_breakdown: expenseBreakdown.rows,
+    daily_trend: dailyTrend,
+    expense_breakdown: expenseBreakdown,
   };
 }
 

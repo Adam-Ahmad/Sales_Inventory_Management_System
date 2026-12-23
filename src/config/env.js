@@ -9,6 +9,25 @@ function parseOrigins(value) {
     .filter(Boolean);
 }
 
+function resolveSsl(databaseUrl, nodeEnv) {
+  if (process.env.PGSSL === "false" || process.env.PGSSL === "0") {
+    return false;
+  }
+  if (process.env.PGSSL === "true" || process.env.PGSSL === "1") {
+    return { require: true, rejectUnauthorized: false };
+  }
+  // Automatically enable SSL for remote managed Postgres (e.g. Railway public URL) in production
+  const isLocal =
+    !databaseUrl ||
+    databaseUrl.includes("localhost") ||
+    databaseUrl.includes("127.0.0.1") ||
+    databaseUrl.includes(".railway.internal");
+  if (nodeEnv === "production" && !isLocal) {
+    return { require: true, rejectUnauthorized: false };
+  }
+  return false;
+}
+
 function loadConfig() {
   const nodeEnv = process.env.NODE_ENV || "development";
   const isProd = nodeEnv === "production";
@@ -39,19 +58,17 @@ function loadConfig() {
     isProd,
     port,
     databaseUrl,
+    pgSsl: resolveSsl(databaseUrl, nodeEnv),
     jwtSecret,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || "12h",
     corsOrigin: parseOrigins(process.env.CORS_ORIGIN),
     pgPoolMax: Number.parseInt(process.env.PG_POOL_MAX || "20", 10),
     pgIdleTimeoutMs: Number.parseInt(process.env.PG_IDLE_TIMEOUT_MS || "30000", 10),
     pgConnTimeoutMs: Number.parseInt(process.env.PG_CONN_TIMEOUT_MS || "5000", 10),
-    defaultTaxRate: Number.parseFloat(process.env.DEFAULT_TAX_RATE || "0.18"),
     bcryptRounds: Number.parseInt(process.env.BCRYPT_ROUNDS || "12", 10),
     authRateLimitMax: Number.parseInt(process.env.AUTH_RATE_LIMIT_MAX || "20", 10),
     apiRateLimitMax: Number.parseInt(process.env.API_RATE_LIMIT_MAX || "300", 10),
   });
 }
 
-const config = loadConfig();
-
-module.exports = config;
+module.exports = loadConfig();

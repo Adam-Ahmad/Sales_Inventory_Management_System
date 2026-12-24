@@ -3,6 +3,9 @@
   "version": "2.0.0",
   "description": "Modern Sales, POS, and Inventory Management System built with Node.js, Express, PostgreSQL, and a responsive SaaS UI.",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "start": "node src/server.js",
     "start:prod": "npm run migrate && node src/server.js",
